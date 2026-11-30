@@ -1,7 +1,7 @@
 
-
-
 import Controller.BankController;
+import Database.DatabaseConnection;
+import Database.CustomerDAO;
 import model.Customer;
 import model.SavingsAccount;
 import model.InvestmentAccount;
@@ -11,6 +11,9 @@ import model.Transaction;
 public class Main {
 
     public static void main(String[] args) {
+
+        // Test database connection
+        DatabaseConnection.getConnection();
 
         // Create bank controller
         BankController bank = new BankController();
@@ -24,6 +27,17 @@ public class Main {
         );
 
         bank.registerCustomer(customer);
+
+        // Test customer database operations
+        CustomerDAO customerDAO = new CustomerDAO();
+
+        System.out.println("\n--- CUSTOMER DATABASE TEST ---");
+
+        boolean saved = customerDAO.addCustomer(customer);
+        System.out.println("Customer saved: " + saved);
+
+        System.out.println("Customers in database: "
+                + customerDAO.getAllCustomers().size());
 
         // Create accounts
         SavingsAccount savings = new SavingsAccount(
