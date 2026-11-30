@@ -1,9 +1,11 @@
 
+
+
 import Controller.BankController;
 import model.Customer;
 import model.SavingsAccount;
 import model.InvestmentAccount;
-import model.Account;
+import model.ChequeAccount;
 import model.Transaction;
 
 public class Main {
@@ -32,10 +34,18 @@ public class Main {
                 "INV001", 2000.00, "Gaborone"
         );
 
+        ChequeAccount cheque = new ChequeAccount(
+                "CHQ001", 1000.00, "Gaborone", 500.00
+        );
+
+        // Register accounts
         bank.createAccount(1001, savings);
         bank.createAccount(1001, investment);
+        bank.createAccount(1001, cheque);
 
-        // Perform transactions
+        // Perform savings transactions
+        System.out.println("\n--- SAVINGS TRANSACTIONS ---");
+
         bank.depositMoney("SAV001", 500.00);
         bank.withdrawMoney("SAV001", 200.00);
 
@@ -43,31 +53,56 @@ public class Main {
         System.out.println("\n--- MONTHLY INTEREST ---");
         bank.applyMonthlyInterest();
 
+        // Test cheque account overdraft
+        System.out.println("\n--- CHEQUE ACCOUNT OVERDRAFT TEST ---");
+
+        System.out.println("Starting balance: P" + cheque.getBalance());
+        System.out.println("Overdraft limit: P" + cheque.getOverdraftLimit());
+
+        // Test 1: Withdraw within available balance
+        System.out.println("\nTest 1: Withdraw P400");
+        System.out.println("Withdrawal result: " + cheque.withdraw(400.00));
+        System.out.println("Balance: P" + cheque.getBalance());
+
+        // Test 2: Use overdraft
+        System.out.println("\nTest 2: Withdraw P900");
+        System.out.println("Withdrawal result: " + cheque.withdraw(900.00));
+        System.out.println("Balance: P" + cheque.getBalance());
+
+        // Test 3: Exceed overdraft limit
+        System.out.println("\nTest 3: Withdraw P300");
+        System.out.println("Withdrawal result: " + cheque.withdraw(300.00));
+        System.out.println("Balance: P" + cheque.getBalance());
+
         // Display account balances
-        System.out.println("\n--- ACCOUNT BALANCES ---");
+        System.out.println("\n--- FINAL ACCOUNT BALANCES ---");
 
-        System.out.println(
-                "Savings Balance: P" + savings.getBalance()
-        );
+        System.out.println("Savings Balance: P" + savings.getBalance());
+        System.out.println("Investment Balance: P" + investment.getBalance());
+        System.out.println("Cheque Balance: P" + cheque.getBalance());
 
-        System.out.println(
-                "Investment Balance: P" + investment.getBalance()
-        );
-
-        // Display transaction history
-        System.out.println("\n--- SAVINGS TRANSACTIONS ---");
+        // Display savings transaction history
+        System.out.println("\n--- SAVINGS TRANSACTION HISTORY ---");
 
         for (Transaction transaction :
                 bank.getTransactionHistory("SAV001")) {
             transaction.recordTransaction();
         }
 
-        System.out.println("\n--- INVESTMENT TRANSACTIONS ---");
+        // Display investment transaction history
+        System.out.println("\n--- INVESTMENT TRANSACTION HISTORY ---");
 
         for (Transaction transaction :
                 bank.getTransactionHistory("INV001")) {
             transaction.recordTransaction();
         }
+
+        // Display cheque transaction history
+        System.out.println("\n--- CHEQUE TRANSACTION HISTORY ---");
+
+        for (Transaction transaction :
+                bank.getTransactionHistory("CHQ001")) {
+            transaction.recordTransaction();
+        }
     }
 }
-
