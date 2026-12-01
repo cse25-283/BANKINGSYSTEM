@@ -1,5 +1,4 @@
 
-
 package model;
 
 public class InvestmentAccount extends Account implements InterestBearing {
@@ -11,13 +10,13 @@ public class InvestmentAccount extends Account implements InterestBearing {
         super(accountNumber, balance, branch);
     }
 
-    // Calculate monthly interest (5%)
+    // Calculate monthly interest (5%).
     @Override
     public double calculateInterest() {
         return getBalance() * INTEREST_RATE;
     }
 
-    // Apply monthly interest
+    // Apply monthly interest.
     @Override
     public void applyInterest() {
         double interest = calculateInterest();

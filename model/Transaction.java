@@ -1,4 +1,5 @@
 
+
 package model;
 
 import java.time.LocalDateTime;
@@ -11,14 +12,22 @@ public class Transaction {
     private LocalDateTime dateTime;
     private Account account;
 
-    // Constructor
+    // Constructor for new transactions
     public Transaction(int transactionId, String transactionType,
                        double amount, Account account) {
+        this(transactionId, transactionType, amount, account,
+             LocalDateTime.now());
+    }
+
+    // Constructor for transactions retrieved from the database
+    public Transaction(int transactionId, String transactionType,
+                       double amount, Account account,
+                       LocalDateTime dateTime) {
         this.transactionId = transactionId;
         this.transactionType = transactionType;
         this.amount = amount;
         this.account = account;
-        this.dateTime = LocalDateTime.now();
+        this.dateTime = dateTime;
     }
 
     // Getters
@@ -40,6 +49,11 @@ public class Transaction {
 
     public Account getAccount() {
         return account;
+    }
+
+    // Update ID after saving to database
+    public void setTransactionId(int transactionId) {
+        this.transactionId = transactionId;
     }
 
     // Display transaction information

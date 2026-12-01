@@ -3,7 +3,10 @@ CREATE TABLE IF NOT EXISTS customers (
     customer_id INTEGER PRIMARY KEY,
     first_name TEXT NOT NULL,
     last_name TEXT NOT NULL,
-    address TEXT NOT NULL
+    address TEXT NOT NULL,
+    is_employed INTEGER NOT NULL DEFAULT 0,
+    employer_name TEXT,
+    company_address TEXT
 );
 
 CREATE TABLE IF NOT EXISTS accounts (

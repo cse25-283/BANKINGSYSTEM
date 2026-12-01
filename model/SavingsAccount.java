@@ -6,18 +6,23 @@ public class SavingsAccount extends Account implements InterestBearing {
 
     private static final double INTEREST_RATE = 0.0005;
 
-    // Constructor
     public SavingsAccount(String accountNumber, double balance, String branch) {
         super(accountNumber, balance, branch);
     }
 
-    // Calculate monthly interest (0.05%)
+    // Savings accounts do not allow withdrawals.
+    @Override
+    public boolean withdraw(double amount) {
+        return false;
+    }
+
+    // Calculate monthly interest (0.05%).
     @Override
     public double calculateInterest() {
         return getBalance() * INTEREST_RATE;
     }
 
-    // Apply monthly interest
+    // Apply monthly interest.
     @Override
     public void applyInterest() {
         double interest = calculateInterest();
