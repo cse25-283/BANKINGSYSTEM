@@ -8,14 +8,25 @@ import model.Transaction;
 
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 import javafx.stage.Stage;
 
 import java.util.List;
 
 public class BankingDashboard {
+
+    private static final String NAVY = "#101B2D";
+    private static final String DARK_NAVY = "#0B1422";
+    private static final String GOLD = "#D6AD60";
+    private static final String BACKGROUND = "#F3F5F8";
+    private static final String TEXT = "#263449";
+    private static final String MUTED = "#8491A3";
 
     private final BankingUIController controller;
 
@@ -23,6 +34,8 @@ public class BankingDashboard {
     private ComboBox<Account> accountBox;
 
     private Label balanceLabel;
+    private Label accountTypeLabel;
+    private Label customerNameLabel;
     private Label statusLabel;
 
     private TextField amountField;
@@ -34,38 +47,318 @@ public class BankingDashboard {
 
     public void show(Stage stage) {
 
-        Label heading = new Label("BANKING MANAGEMENT SYSTEM");
-        heading.setStyle("-fx-font-size: 24px; -fx-font-weight: bold;");
+        // LEFT SIDEBAR
+        VBox sidebar = new VBox(25);
+        sidebar.setPadding(new Insets(30, 20, 25, 20));
+        sidebar.setPrefWidth(225);
+        sidebar.setStyle("-fx-background-color: " + NAVY + ";");
 
+        Label logo = new Label("◆  CAPITAL BANK");
+        logo.setTextFill(Color.web(GOLD));
+        logo.setFont(Font.font("Arial", FontWeight.BOLD, 19));
+
+        Label menuHeading = new Label("MAIN MENU");
+        menuHeading.setTextFill(Color.web("#8290A4"));
+        menuHeading.setFont(Font.font("Arial", FontWeight.BOLD, 10));
+
+        Label dashboardItem = sidebarItem("▣   Dashboard", true);
+        Label accountsItem = sidebarItem("▤   Accounts", false);
+        Label transactionsItem = sidebarItem("↔   Transactions", false);
+        Label reportsItem = sidebarItem("▥   Reports", false);
+
+        Region sidebarSpacer = new Region();
+        VBox.setVgrow(sidebarSpacer, Priority.ALWAYS);
+
+        Label security = new Label("◆  SECURE BANKING");
+        security.setTextFill(Color.web(GOLD));
+        security.setFont(Font.font("Arial", FontWeight.BOLD, 10));
+
+        Label version = new Label("Capital Bank Management System\nVersion 1.0");
+        version.setTextFill(Color.web("#8290A4"));
+        version.setFont(Font.font("Arial", 10));
+
+        sidebar.getChildren().addAll(
+                logo,
+                new Separator(),
+                menuHeading,
+                dashboardItem,
+                accountsItem,
+                transactionsItem,
+                reportsItem,
+                sidebarSpacer,
+                security,
+                version
+        );
+
+        // MAIN CONTENT
+        VBox content = new VBox(22);
+        content.setPadding(new Insets(30));
+        content.setStyle("-fx-background-color: " + BACKGROUND + ";");
+
+        // TOP BAR
+        Label heading = new Label("Dashboard");
+        heading.setFont(Font.font("Arial", FontWeight.BOLD, 27));
+        heading.setTextFill(Color.web(NAVY));
+
+        Label subtitle = new Label(
+                "Overview of your banking activities"
+        );
+        subtitle.setTextFill(Color.web(MUTED));
+        subtitle.setFont(Font.font("Arial", 12));
+
+        VBox titleGroup = new VBox(5, heading, subtitle);
+
+        Region topSpacer = new Region();
+        HBox.setHgrow(topSpacer, Priority.ALWAYS);
+
+        Label systemLabel = new Label("BANK MANAGEMENT SYSTEM");
+        systemLabel.setFont(Font.font("Arial", FontWeight.BOLD, 10));
+        systemLabel.setTextFill(Color.web(MUTED));
+
+        HBox topBar = new HBox(15, titleGroup, topSpacer, systemLabel);
+        topBar.setAlignment(Pos.CENTER_LEFT);
+
+        // CUSTOMER AND ACCOUNT SELECTION
         customerBox = new ComboBox<>();
         customerBox.setPromptText("Select customer");
-        customerBox.setPrefWidth(250);
+        customerBox.setPrefWidth(270);
+        customerBox.setPrefHeight(40);
+        customerBox.setStyle(controlStyle());
 
         accountBox = new ComboBox<>();
         accountBox.setPromptText("Select account");
-        accountBox.setPrefWidth(250);
+        accountBox.setPrefWidth(270);
+        accountBox.setPrefHeight(40);
+        accountBox.setStyle(controlStyle());
 
-        balanceLabel = new Label("Balance: P0.00");
-        balanceLabel.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
-
-        amountField = new TextField();
-        amountField.setPromptText("Enter amount");
-
-        Button depositButton = new Button("Deposit");
-        Button withdrawButton = new Button("Withdraw");
-        Button interestButton = new Button("Apply Monthly Interest");
-        Button refreshButton = new Button("Refresh");
-
-        statusLabel = new Label("Select a customer to begin.");
-
-        transactionArea = new TextArea();
-        transactionArea.setEditable(false);
-        transactionArea.setPromptText("Transaction history will appear here.");
-        transactionArea.setPrefHeight(250);
+        configureCustomerCells();
+        configureAccountCells();
 
         customerBox.setItems(
                 FXCollections.observableArrayList(controller.getCustomers())
         );
+
+        customerBox.setOnAction(event -> loadAccounts());
+        accountBox.setOnAction(event -> refreshAccountDetails());
+
+        VBox customerSelection = new VBox(
+                7,
+                smallLabel("CUSTOMER"),
+                customerBox
+        );
+
+        VBox accountSelection = new VBox(
+                7,
+                smallLabel("ACCOUNT"),
+                accountBox
+        );
+
+        HBox selectionRow = new HBox(20,
+                customerSelection,
+                accountSelection
+        );
+        selectionRow.setAlignment(Pos.CENTER_LEFT);
+
+        // SUMMARY CARDS
+        balanceLabel = new Label("P0.00");
+        balanceLabel.setFont(Font.font("Arial", FontWeight.BOLD, 29));
+        balanceLabel.setTextFill(Color.WHITE);
+
+        accountTypeLabel = new Label("No account selected");
+        accountTypeLabel.setFont(Font.font("Arial", 12));
+        accountTypeLabel.setTextFill(Color.web("#C2CCDA"));
+
+        customerNameLabel = new Label("No customer selected");
+        customerNameLabel.setFont(Font.font("Arial", FontWeight.BOLD, 17));
+        customerNameLabel.setTextFill(Color.web(TEXT));
+
+        VBox balanceCard = new VBox(
+                12,
+                cardHeading("TOTAL ACCOUNT BALANCE"),
+                balanceLabel,
+                accountTypeLabel
+        );
+        balanceCard.setPadding(new Insets(23));
+        balanceCard.setStyle(
+                "-fx-background-color: " + NAVY + ";" +
+                "-fx-background-radius: 12;"
+        );
+
+        VBox customerCard = new VBox(
+                12,
+                cardHeading("SELECTED CUSTOMER"),
+                customerNameLabel,
+                mutedLabel("Choose a customer above")
+        );
+        customerCard.setPadding(new Insets(23));
+        customerCard.setStyle(cardStyle());
+
+        GridPane summaryGrid = new GridPane();
+        summaryGrid.setHgap(18);
+        summaryGrid.setVgap(18);
+        summaryGrid.add(balanceCard, 0, 0);
+        summaryGrid.add(customerCard, 1, 0);
+
+        ColumnConstraints firstColumn = new ColumnConstraints();
+        firstColumn.setPercentWidth(50);
+
+        ColumnConstraints secondColumn = new ColumnConstraints();
+        secondColumn.setPercentWidth(50);
+
+        summaryGrid.getColumnConstraints().addAll(
+                firstColumn,
+                secondColumn
+        );
+
+        // TRANSACTION PANEL
+        Label transactionHeading = sectionHeading("Make a transaction");
+
+        Label transactionSubtitle = mutedLabel(
+                "Deposit or withdraw funds from the selected account."
+        );
+
+        amountField = new TextField();
+        amountField.setPromptText("Enter amount (P)");
+        amountField.setPrefHeight(43);
+        amountField.setStyle(controlStyle());
+
+        Button depositButton = new Button("＋  Deposit");
+        styleButton(depositButton, "#1F8A70");
+
+        Button withdrawButton = new Button("−  Withdraw");
+        styleButton(withdrawButton, "#C65B55");
+
+        Button interestButton = new Button("Apply Monthly Interest");
+        styleButton(interestButton, NAVY);
+
+        Button refreshButton = new Button("↻  Refresh");
+        refreshButton.setStyle(
+                "-fx-background-color: #E8EDF3;" +
+                "-fx-text-fill: " + NAVY + ";" +
+                "-fx-font-weight: bold;" +
+                "-fx-background-radius: 7;" +
+                "-fx-cursor: hand;" +
+                "-fx-padding: 11 16;"
+        );
+
+        depositButton.setOnAction(
+                event -> performTransaction(true)
+        );
+
+        withdrawButton.setOnAction(
+                event -> performTransaction(false)
+        );
+
+        interestButton.setOnAction(event -> {
+            controller.applyMonthlyInterest();
+            statusLabel.setText(
+                    "Monthly interest process completed."
+            );
+            refreshAccountDetails();
+        });
+
+        refreshButton.setOnAction(event -> {
+            refreshAccountDetails();
+            statusLabel.setText(
+                    "Account information refreshed."
+            );
+        });
+
+        HBox transactionButtons = new HBox(
+                10,
+                depositButton,
+                withdrawButton
+        );
+        transactionButtons.setAlignment(Pos.CENTER_LEFT);
+
+        HBox amountRow = new HBox(
+                12,
+                amountField,
+                transactionButtons
+        );
+        amountRow.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(amountField, Priority.ALWAYS);
+
+        VBox transactionPanel = new VBox(
+                14,
+                transactionHeading,
+                transactionSubtitle,
+                amountRow,
+                new Separator(),
+                new HBox(12, interestButton, refreshButton)
+        );
+
+        transactionPanel.setPadding(new Insets(22));
+        transactionPanel.setStyle(cardStyle());
+
+        // TRANSACTION HISTORY
+        Label historyHeading = sectionHeading("Recent transactions");
+
+        Label historySubtitle = mutedLabel(
+                "Transaction records for the selected account."
+        );
+
+        transactionArea = new TextArea();
+        transactionArea.setEditable(false);
+        transactionArea.setWrapText(false);
+        transactionArea.setPromptText(
+                "Select an account to view transaction history."
+        );
+        transactionArea.setPrefHeight(190);
+        transactionArea.setStyle(
+                "-fx-control-inner-background: #FFFFFF;" +
+                "-fx-background-color: #FFFFFF;" +
+                "-fx-border-color: #E2E7EE;" +
+                "-fx-border-radius: 7;" +
+                "-fx-background-radius: 7;" +
+                "-fx-font-family: 'Consolas';" +
+                "-fx-font-size: 12px;"
+        );
+
+        VBox historyPanel = new VBox(
+                12,
+                historyHeading,
+                historySubtitle,
+                transactionArea
+        );
+        historyPanel.setPadding(new Insets(22));
+        historyPanel.setStyle(cardStyle());
+        VBox.setVgrow(transactionArea, Priority.ALWAYS);
+
+        // STATUS BAR
+        statusLabel = new Label("Select a customer to begin.");
+        statusLabel.setTextFill(Color.web("#64748B"));
+        statusLabel.setFont(Font.font("Arial", 12));
+
+        HBox statusBar = new HBox(statusLabel);
+        statusBar.setPadding(new Insets(10, 0, 0, 0));
+
+        content.getChildren().addAll(
+                topBar,
+                selectionRow,
+                summaryGrid,
+                transactionPanel,
+                historyPanel,
+                statusBar
+        );
+
+        VBox.setVgrow(historyPanel, Priority.ALWAYS);
+
+        BorderPane root = new BorderPane();
+        root.setLeft(sidebar);
+        root.setCenter(content);
+
+        Scene scene = new Scene(root, 1180, 780);
+
+        stage.setTitle("Capital Bank | Dashboard");
+        stage.setMinWidth(950);
+        stage.setMinHeight(700);
+        stage.setScene(scene);
+        stage.show();
+    }
+
+    // CUSTOMER DISPLAY
+    private void configureCustomerCells() {
 
         customerBox.setCellFactory(list -> new ListCell<>() {
             @Override
@@ -91,6 +384,10 @@ public class BankingDashboard {
                         + customer.getSurname());
             }
         });
+    }
+
+    // ACCOUNT DISPLAY
+    private void configureAccountCells() {
 
         accountBox.setCellFactory(list -> new ListCell<>() {
             @Override
@@ -115,57 +412,9 @@ public class BankingDashboard {
                         + " - " + account.getAccountNumber());
             }
         });
-
-        customerBox.setOnAction(event -> loadAccounts());
-
-        accountBox.setOnAction(event -> refreshAccountDetails());
-
-        depositButton.setOnAction(event -> performTransaction(true));
-
-        withdrawButton.setOnAction(event -> performTransaction(false));
-
-        interestButton.setOnAction(event -> {
-            controller.applyMonthlyInterest();
-            statusLabel.setText("Monthly interest process completed.");
-            refreshAccountDetails();
-        });
-
-        refreshButton.setOnAction(event -> {
-            refreshAccountDetails();
-            statusLabel.setText("Account information refreshed.");
-        });
-
-        HBox customerSection = new HBox(10,
-                new Label("Customer:"), customerBox);
-
-        HBox accountSection = new HBox(10,
-                new Label("Account:"), accountBox);
-
-        HBox transactionControls = new HBox(10,
-                amountField, depositButton, withdrawButton);
-
-        VBox layout = new VBox(15,
-                heading,
-                new Separator(),
-                customerSection,
-                accountSection,
-                balanceLabel,
-                transactionControls,
-                new HBox(10, interestButton, refreshButton),
-                new Label("Transaction History"),
-                transactionArea,
-                statusLabel
-        );
-
-        layout.setPadding(new Insets(25));
-
-        Scene scene = new Scene(layout, 850, 650);
-
-        stage.setTitle("Banking Management System");
-        stage.setScene(scene);
-        stage.show();
     }
 
+    // LOAD CUSTOMER ACCOUNTS
     private void loadAccounts() {
 
         Customer customer = customerBox.getValue();
@@ -183,7 +432,13 @@ public class BankingDashboard {
 
         accountBox.getSelectionModel().clearSelection();
 
-        balanceLabel.setText("Balance: P0.00");
+        balanceLabel.setText("P0.00");
+        accountTypeLabel.setText("No account selected");
+
+        customerNameLabel.setText(
+                customer.getFirstName() + " " + customer.getSurname()
+        );
+
         transactionArea.clear();
 
         if (accounts.isEmpty()) {
@@ -193,6 +448,7 @@ public class BankingDashboard {
         }
     }
 
+    // REFRESH ACCOUNT INFORMATION
     private void refreshAccountDetails() {
 
         Account account = accountBox.getValue();
@@ -202,7 +458,12 @@ public class BankingDashboard {
         }
 
         balanceLabel.setText(
-                String.format("Balance: P%.2f", account.getBalance())
+                String.format("P%.2f", account.getBalance())
+        );
+
+        accountTypeLabel.setText(
+                account.getClass().getSimpleName()
+                        + "  |  " + account.getAccountNumber()
         );
 
         List<Transaction> transactions =
@@ -210,15 +471,19 @@ public class BankingDashboard {
 
         StringBuilder history = new StringBuilder();
 
+        if (transactions.isEmpty()) {
+            history.append("No transactions recorded yet.");
+        }
+
         for (Transaction transaction : transactions) {
 
             history.append("ID: ")
                     .append(transaction.getTransactionId())
-                    .append(" | ")
+                    .append("  |  ")
                     .append(transaction.getTransactionType())
-                    .append(" | P")
+                    .append("  |  P")
                     .append(String.format("%.2f", transaction.getAmount()))
-                    .append(" | ")
+                    .append("  |  ")
                     .append(transaction.getDateTime())
                     .append("\n");
         }
@@ -226,6 +491,7 @@ public class BankingDashboard {
         transactionArea.setText(history.toString());
     }
 
+    // DEPOSIT AND WITHDRAWAL
     private void performTransaction(boolean isDeposit) {
 
         Account account = accountBox.getValue();
@@ -237,16 +503,18 @@ public class BankingDashboard {
 
         try {
 
-            double amount = Double.parseDouble(amountField.getText());
+            double amount = Double.parseDouble(amountField.getText().trim());
 
             String result;
 
             if (isDeposit) {
                 result = controller.deposit(
-                        account.getAccountNumber(), amount);
+                        account.getAccountNumber(), amount
+                );
             } else {
                 result = controller.withdraw(
-                        account.getAccountNumber(), amount);
+                        account.getAccountNumber(), amount
+                );
             }
 
             statusLabel.setText(result);
@@ -257,7 +525,98 @@ public class BankingDashboard {
 
         } catch (NumberFormatException e) {
 
-            statusLabel.setText("Please enter a valid numeric amount.");
+            statusLabel.setText(
+                    "Please enter a valid numeric amount."
+            );
         }
+    }
+
+    // DESIGN HELPERS
+    private Label sidebarItem(String text, boolean active) {
+
+        Label item = new Label(text);
+        item.setMaxWidth(Double.MAX_VALUE);
+        item.setPadding(new Insets(12));
+
+        item.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+
+        if (active) {
+            item.setTextFill(Color.web(GOLD));
+            item.setStyle(
+                    "-fx-background-color: #263750;" +
+                    "-fx-background-radius: 7;"
+            );
+        } else {
+            item.setTextFill(Color.web("#C2CCDA"));
+        }
+
+        return item;
+    }
+
+    private Label smallLabel(String text) {
+
+        Label label = new Label(text);
+        label.setFont(Font.font("Arial", FontWeight.BOLD, 10));
+        label.setTextFill(Color.web(MUTED));
+
+        return label;
+    }
+
+    private Label cardHeading(String text) {
+
+        Label label = new Label(text);
+        label.setFont(Font.font("Arial", FontWeight.BOLD, 10));
+        label.setTextFill(Color.web("#C2CCDA"));
+
+        return label;
+    }
+
+    private Label sectionHeading(String text) {
+
+        Label label = new Label(text);
+        label.setFont(Font.font("Arial", FontWeight.BOLD, 17));
+        label.setTextFill(Color.web(NAVY));
+
+        return label;
+    }
+
+    private Label mutedLabel(String text) {
+
+        Label label = new Label(text);
+        label.setFont(Font.font("Arial", 11));
+        label.setTextFill(Color.web(MUTED));
+
+        return label;
+    }
+
+    private String cardStyle() {
+
+        return
+                "-fx-background-color: white;" +
+                "-fx-background-radius: 12;" +
+                "-fx-border-color: #E8ECF1;" +
+                "-fx-border-radius: 12;";
+    }
+
+    private String controlStyle() {
+
+        return
+                "-fx-background-color: white;" +
+                "-fx-border-color: #DCE2EA;" +
+                "-fx-border-radius: 6;" +
+                "-fx-background-radius: 6;" +
+                "-fx-font-size: 12px;";
+    }
+
+    private void styleButton(Button button, String color) {
+
+        button.setTextFill(Color.WHITE);
+        button.setFont(Font.font("Arial", FontWeight.BOLD, 12));
+        button.setPadding(new Insets(12, 18, 12, 18));
+        button.setStyle(
+                "-fx-background-color: " + color + ";" +
+                "-fx-background-radius: 7;" +
+                "-fx-cursor: hand;"
+        );
     }
 }
