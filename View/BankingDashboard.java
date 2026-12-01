@@ -5,6 +5,7 @@ import Controller.BankingUIController;
 import model.Account;
 import model.Customer;
 import model.Transaction;
+import model.SavingsAccount;
 
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -73,7 +74,9 @@ public class BankingDashboard {
         security.setTextFill(Color.web(GOLD));
         security.setFont(Font.font("Arial", FontWeight.BOLD, 10));
 
-        Label version = new Label("Capital Bank Management System\nVersion 1.0");
+        Label version = new Label(
+                "Capital Bank Management System\nVersion 1.0"
+        );
         version.setTextFill(Color.web("#8290A4"));
         version.setFont(Font.font("Arial", 10));
 
@@ -115,7 +118,9 @@ public class BankingDashboard {
         systemLabel.setFont(Font.font("Arial", FontWeight.BOLD, 10));
         systemLabel.setTextFill(Color.web(MUTED));
 
-        HBox topBar = new HBox(15, titleGroup, topSpacer, systemLabel);
+        HBox topBar = new HBox(
+                15, titleGroup, topSpacer, systemLabel
+        );
         topBar.setAlignment(Pos.CENTER_LEFT);
 
         // CUSTOMER AND ACCOUNT SELECTION
@@ -135,7 +140,9 @@ public class BankingDashboard {
         configureAccountCells();
 
         customerBox.setItems(
-                FXCollections.observableArrayList(controller.getCustomers())
+                FXCollections.observableArrayList(
+                        controller.getCustomers()
+                )
         );
 
         customerBox.setOnAction(event -> loadAccounts());
@@ -153,9 +160,8 @@ public class BankingDashboard {
                 accountBox
         );
 
-        HBox selectionRow = new HBox(20,
-                customerSelection,
-                accountSelection
+        HBox selectionRow = new HBox(
+                20, customerSelection, accountSelection
         );
         selectionRow.setAlignment(Pos.CENTER_LEFT);
 
@@ -169,7 +175,9 @@ public class BankingDashboard {
         accountTypeLabel.setTextFill(Color.web("#C2CCDA"));
 
         customerNameLabel = new Label("No customer selected");
-        customerNameLabel.setFont(Font.font("Arial", FontWeight.BOLD, 17));
+        customerNameLabel.setFont(
+                Font.font("Arial", FontWeight.BOLD, 17)
+        );
         customerNameLabel.setTextFill(Color.web(TEXT));
 
         VBox balanceCard = new VBox(
@@ -211,7 +219,9 @@ public class BankingDashboard {
         );
 
         // TRANSACTION PANEL
-        Label transactionHeading = sectionHeading("Make a transaction");
+        Label transactionHeading = sectionHeading(
+                "Make a transaction"
+        );
 
         Label transactionSubtitle = mutedLabel(
                 "Deposit or withdraw funds from the selected account."
@@ -228,7 +238,9 @@ public class BankingDashboard {
         Button withdrawButton = new Button("−  Withdraw");
         styleButton(withdrawButton, "#C65B55");
 
-        Button interestButton = new Button("Apply Monthly Interest");
+        Button interestButton = new Button(
+                "Apply Monthly Interest"
+        );
         styleButton(interestButton, NAVY);
 
         Button refreshButton = new Button("↻  Refresh");
@@ -251,30 +263,31 @@ public class BankingDashboard {
 
         interestButton.setOnAction(event -> {
             controller.applyMonthlyInterest();
-            statusLabel.setText(
-                    "Monthly interest process completed."
+
+            setStatus(
+                    "Monthly interest process completed.",
+                    "#16A34A"
             );
+
             refreshAccountDetails();
         });
 
         refreshButton.setOnAction(event -> {
             refreshAccountDetails();
-            statusLabel.setText(
-                    "Account information refreshed."
+
+            setStatus(
+                    "Account information refreshed.",
+                    "#64748B"
             );
         });
 
         HBox transactionButtons = new HBox(
-                10,
-                depositButton,
-                withdrawButton
+                10, depositButton, withdrawButton
         );
         transactionButtons.setAlignment(Pos.CENTER_LEFT);
 
         HBox amountRow = new HBox(
-                12,
-                amountField,
-                transactionButtons
+                12, amountField, transactionButtons
         );
         amountRow.setAlignment(Pos.CENTER_LEFT);
         HBox.setHgrow(amountField, Priority.ALWAYS);
@@ -292,7 +305,9 @@ public class BankingDashboard {
         transactionPanel.setStyle(cardStyle());
 
         // TRANSACTION HISTORY
-        Label historyHeading = sectionHeading("Recent transactions");
+        Label historyHeading = sectionHeading(
+                "Recent transactions"
+        );
 
         Label historySubtitle = mutedLabel(
                 "Transaction records for the selected account."
@@ -329,6 +344,7 @@ public class BankingDashboard {
         statusLabel = new Label("Select a customer to begin.");
         statusLabel.setTextFill(Color.web("#64748B"));
         statusLabel.setFont(Font.font("Arial", 12));
+        statusLabel.setWrapText(true);
 
         HBox statusBar = new HBox(statusLabel);
         statusBar.setPadding(new Insets(10, 0, 0, 0));
@@ -442,9 +458,12 @@ public class BankingDashboard {
         transactionArea.clear();
 
         if (accounts.isEmpty()) {
-            statusLabel.setText("This customer has no accounts.");
+            setStatus(
+                    "This customer has no accounts.",
+                    "#64748B"
+            );
         } else {
-            statusLabel.setText("Select an account.");
+            setStatus("Select an account.", "#64748B");
         }
     }
 
@@ -497,27 +516,49 @@ public class BankingDashboard {
         Account account = accountBox.getValue();
 
         if (account == null) {
-            statusLabel.setText("Please select an account.");
+            setStatus(
+                    "Please select an account.",
+                    "#DC2626"
+            );
             return;
         }
 
         try {
 
-            double amount = Double.parseDouble(amountField.getText().trim());
+            double amount = Double.parseDouble(
+                    amountField.getText().trim()
+            );
 
             String result;
 
             if (isDeposit) {
+
                 result = controller.deposit(
                         account.getAccountNumber(), amount
                 );
+
             } else {
+
                 result = controller.withdraw(
                         account.getAccountNumber(), amount
                 );
+
+                if (account instanceof SavingsAccount
+                        && amount > 0
+                        && result.toLowerCase().contains("failed")) {
+
+                    result = "Savings accounts do not allow withdrawals.";
+                }
             }
 
-            statusLabel.setText(result);
+            boolean successful =
+                    result.toLowerCase().contains("successful");
+
+            if (successful) {
+                setStatus(result, "#16A34A");
+            } else {
+                setStatus(result, "#DC2626");
+            }
 
             refreshAccountDetails();
 
@@ -525,10 +566,17 @@ public class BankingDashboard {
 
         } catch (NumberFormatException e) {
 
-            statusLabel.setText(
-                    "Please enter a valid numeric amount."
+            setStatus(
+                    "Please enter a valid numeric amount.",
+                    "#DC2626"
             );
         }
+    }
+
+    // STATUS MESSAGE HELPER
+    private void setStatus(String message, String color) {
+        statusLabel.setText(message);
+        statusLabel.setTextFill(Color.web(color));
     }
 
     // DESIGN HELPERS
