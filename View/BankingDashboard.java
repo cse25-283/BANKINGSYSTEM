@@ -43,7 +43,6 @@ public class BankingDashboard {
 
     // Open new account fields
     private ComboBox<String> newTypeBox;
-    private TextField newNumberField;
     private TextField newBranchField;
     private TextField openingDepositField;
     private TextField overdraftField;
@@ -315,6 +314,7 @@ public class BankingDashboard {
 
         Label openSubtitle = mutedLabel(
                 "Open an account for the selected customer. "
+                + "The account number is generated automatically. "
                 + "Investment needs at least P500.00. "
                 + "Cheque is for employed customers only."
         );
@@ -328,11 +328,6 @@ public class BankingDashboard {
         newTypeBox.setPrefHeight(43);
         newTypeBox.setPrefWidth(170);
         newTypeBox.setStyle(controlStyle());
-
-        newNumberField = new TextField();
-        newNumberField.setPromptText("Account number");
-        newNumberField.setPrefHeight(43);
-        newNumberField.setStyle(controlStyle());
 
         newBranchField = new TextField();
         newBranchField.setPromptText("Branch");
@@ -365,10 +360,9 @@ public class BankingDashboard {
         openButton.setOnAction(event -> performCreateAccount());
 
         HBox openRowOne = new HBox(
-                12, newTypeBox, newNumberField, newBranchField
+                12, newTypeBox, newBranchField
         );
         openRowOne.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(newNumberField, Priority.ALWAYS);
         HBox.setHgrow(newBranchField, Priority.ALWAYS);
 
         HBox openRowTwo = new HBox(
@@ -702,7 +696,6 @@ public class BankingDashboard {
 
             String result = controller.createAccount(
                     customer.getCustomerID(),
-                    newNumberField.getText().trim(),
                     type,
                     openingDeposit,
                     newBranchField.getText().trim(),
@@ -717,7 +710,6 @@ public class BankingDashboard {
                 // Reload this customer's accounts into the dropdown
                 loadAccounts();
 
-                newNumberField.clear();
                 newBranchField.clear();
                 openingDepositField.clear();
                 overdraftField.clear();

@@ -75,6 +75,38 @@ public class BankController {
         return new ArrayList<>(customers);
     }
 
+    // Generate the next free account number for a customer,
+    // e.g. CB-INV-9001, then CB-INV-9001-2 if that one is taken.
+    public String generateAccountNumber(int customerID, String accountType) {
+
+        String code;
+
+        switch (accountType) {
+            case "Savings":
+                code = "SAV";
+                break;
+            case "Investment":
+                code = "INV";
+                break;
+            case "Cheque":
+                code = "CHQ";
+                break;
+            default:
+                return null;
+        }
+
+        String base = "CB-" + code + "-" + customerID;
+        String candidate = base;
+        int count = 2;
+
+        while (searchAccount(candidate) != null) {
+            candidate = base + "-" + count;
+            count++;
+        }
+
+        return candidate;
+    }
+
     // Create an account for an existing customer.
     // Returns a message describing the result so the GUI can display it.
     public String createAccount(int customerID, Account account) {

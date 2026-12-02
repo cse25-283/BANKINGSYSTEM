@@ -39,15 +39,17 @@ public class BankingUIController {
     // CREATE NEW ACCOUNT
     public String createAccount(
             int customerID,
-            String accountNumber,
             String accountType,
             double balance,
             String branch,
             double overdraftLimit) {
 
-        if (accountNumber == null || accountNumber.isBlank()
-                || branch == null || branch.isBlank()) {
-            return "Account number and branch are required.";
+        if (accountType == null) {
+            return "Please choose an account type.";
+        }
+
+        if (branch == null || branch.isBlank()) {
+            return "Branch is required.";
         }
 
         if (balance < 0 || overdraftLimit < 0) {
@@ -58,6 +60,14 @@ public class BankingUIController {
 
         if (customer == null) {
             return "Customer not found.";
+        }
+
+        // The account number is generated automatically
+        String accountNumber =
+                bankController.generateAccountNumber(customerID, accountType);
+
+        if (accountNumber == null) {
+            return "Invalid account type.";
         }
 
         Account account;
@@ -83,7 +93,13 @@ public class BankingUIController {
                 return "Invalid account type.";
         }
 
-        return bankController.createAccount(customerID, account);
+        String result = bankController.createAccount(customerID, account);
+
+        if (result.startsWith("Account created successfully")) {
+            return result + " Account number: " + accountNumber + ".";
+        }
+
+        return result;
     }
 
     // DEPOSIT
