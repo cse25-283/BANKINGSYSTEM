@@ -153,10 +153,17 @@ public class BankingDashboard {
         customerBox.setOnAction(event -> loadAccounts());
         accountBox.setOnAction(event -> refreshAccountDetails());
 
+        Button addCustomerButton = new Button("+ Add Customer");
+        styleButton(addCustomerButton, "#1F8A70");
+        addCustomerButton.setOnAction(event -> showAddCustomerDialog());
+
+        HBox customerControls = new HBox(10, customerBox, addCustomerButton);
+        customerControls.setAlignment(Pos.CENTER_LEFT);
+
         VBox customerSelection = new VBox(
                 7,
                 smallLabel("CUSTOMER"),
-                customerBox
+                customerControls
         );
 
         VBox accountSelection = new VBox(
@@ -516,6 +523,168 @@ public class BankingDashboard {
                         + " - " + account.getAccountNumber());
             }
         });
+    }
+
+    // ADD A NEW CUSTOMER
+    private void showAddCustomerDialog() {
+
+        Dialog<ButtonType> dialog = new Dialog<>();
+        dialog.setTitle("Register New Customer");
+        dialog.setHeaderText("Enter the customer's details");
+
+        ButtonType saveButtonType = new ButtonType(
+                "Save Customer", ButtonBar.ButtonData.OK_DONE
+        );
+        dialog.getDialogPane().getButtonTypes().addAll(
+                saveButtonType, ButtonType.CANCEL
+        );
+
+        TextField firstNameField = new TextField();
+        firstNameField.setPromptText("First name");
+
+        TextField surnameField = new TextField();
+        surnameField.setPromptText("Surname");
+
+        TextArea addressField = new TextArea();
+        addressField.setPromptText("Residential address");
+        addressField.setPrefRowCount(3);
+        addressField.setWrapText(true);
+
+        firstNameField.setStyle(controlStyle());
+        surnameField.setStyle(controlStyle());
+        addressField.setStyle(controlStyle());
+
+        GridPane form = new GridPane();
+        form.setHgap(12);
+        form.setVgap(12);
+        form.setPadding(new Insets(15));
+
+        form.add(smallLabel("FIRST NAME"), 0, 0);
+        form.add(firstNameField, 1, 0);
+        form.add(smallLabel("SURNAME"), 0, 1);
+        form.add(surnameField, 1, 1);
+        form.add(smallLabel("ADDRESS"), 0, 2);
+        form.add(addressField, 1, 2);
+
+        dialog.getDialogPane().setContent(form);
+        dialog.getDialogPane().setMinWidth(430);
+
+        Button saveButton = (Button) dialog.getDialogPane()
+                .lookupButton(saveButtonType);
+
+        saveButton.addEventFilter(
+                javafx.event.ActionEvent.ACTION, event -> {
+                    String firstName = firstNameField.getText().trim();
+                    String surname = surnameField.getText().trim();
+                    String address = addressField.getText().trim();
+
+                    if (firstName.isEmpty()
+                            || surname.isEmpty()
+                            || address.isEmpty()) {
+                        event.consume();
+                        showMessage(
+                                Alert.AlertType.WARNING,
+                                "Missing information",
+                                "Please complete the first name, surname and address."
+                        );
+                        return;
+                    }
+
+                    if (!firstName.matches("[\\p{L}][\\p{L} .'-]*")
+                            || !surname.matches("[\\p{L}][\\p{L} .'-]*")) {
+                        event.consume();
+                        showMessage(
+                                Alert.AlertType.WARNING,
+                                "Invalid name",
+                                "Names must contain letters and may include spaces, apostrophes or hyphens."
+                        );
+                    }
+                }
+        );
+
+        dialog.showAndWait().ifPresent(response -> {
+            if (response == saveButtonType) {
+                String firstName = firstNameField.getText().trim();
+                String surname = surnameField.getText().trim();
+                String address = addressField.getText().trim();
+
+                try {
+                    int newCustomerId = generateCustomerId();
+
+                    Customer customer = new Customer(
+                            newCustomerId,
+                            firstName,
+                            surname,
+                            address
+                    );
+
+                    // The controller should persist the customer through CustomerDAO.
+                    controller.addCustomer(customer);
+
+                    refreshCustomerList(customer);
+                    setStatus(
+                            "Customer registered successfully. Customer ID: "
+                                    + newCustomerId,
+                            "#16A34A"
+                    );
+                    showMessage(
+                            Alert.AlertType.INFORMATION,
+                            "Customer registered",
+                            "The new customer has been added. Customer ID: "
+                                    + newCustomerId
+                    );
+
+                } catch (Exception ex) {
+                    setStatus(
+                            "Customer registration failed: " + ex.getMessage(),
+                            "#DC2626"
+                    );
+                    showMessage(
+                            Alert.AlertType.ERROR,
+                            "Registration failed",
+                            ex.getMessage() == null
+                                    ? "The customer could not be saved."
+                                    : ex.getMessage()
+                    );
+                }
+            }
+        });
+    }
+
+    // Generate the next ID from the customers currently stored in the system.
+    private int generateCustomerId() {
+        int highestId = 1000;
+
+        for (Customer customer : controller.getCustomers()) {
+            if (customer != null) {
+                highestId = Math.max(
+                        highestId, customer.getCustomerID()
+                );
+            }
+        }
+
+        return highestId + 1;
+    }
+
+    // Refresh the customer dropdown and select the newly registered customer.
+    private void refreshCustomerList(Customer newCustomer) {
+        List<Customer> customers = controller.getCustomers();
+
+        customerBox.setItems(
+                FXCollections.observableArrayList(customers)
+        );
+        customerBox.getSelectionModel().select(newCustomer);
+        loadAccounts();
+    }
+
+    private void showMessage(
+            Alert.AlertType type, String title, String message) {
+
+        Alert alert = new Alert(type);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message == null ? "" : message);
+        alert.showAndWait();
     }
 
     // LOAD CUSTOMER ACCOUNTS
