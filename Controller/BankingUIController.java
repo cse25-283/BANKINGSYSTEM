@@ -21,24 +21,23 @@ public class BankingUIController {
     }
 
     // REGISTER NEW CUSTOMER
-    public void addCustomer(Customer customer) {
+    public String addCustomer(Customer customer) {
 
         if (customer == null) {
-            System.out.println("Invalid customer details.");
-            return;
+            return "Invalid customer details.";
         }
 
         if (customer.getCustomerID() <= 0) {
-            System.out.println("Invalid customer ID.");
-            return;
+            return "Invalid customer ID.";
         }
 
         if (bankController.searchCustomer(customer.getCustomerID()) != null) {
-            System.out.println("Customer already exists.");
-            return;
+            return "Customer already exists.";
         }
 
         bankController.registerCustomer(customer);
+
+        return "Customer registered successfully.";
     }
 
     // GET ALL CUSTOMERS
@@ -48,6 +47,10 @@ public class BankingUIController {
 
     // GET ACCOUNTS BELONGING TO A CUSTOMER
     public List<Account> getAccounts(int customerID) {
+
+        if (customerID <= 0) {
+            return List.of();
+        }
 
         Customer customer = bankController.searchCustomer(customerID);
 
@@ -65,7 +68,7 @@ public class BankingUIController {
             return List.of();
         }
 
-        return bankController.getTransactionHistory(accountNumber);
+        return bankController.getTransactionHistory(accountNumber.trim());
     }
 
     // CREATE NEW ACCOUNT
@@ -76,16 +79,16 @@ public class BankingUIController {
             String branch,
             double overdraftLimit) {
 
+        if (customerID <= 0) {
+            return "Enter a valid customer ID.";
+        }
+
         if (accountType == null || accountType.isBlank()) {
             return "Please choose an account type.";
         }
 
         if (branch == null || branch.isBlank()) {
             return "Branch is required.";
-        }
-
-        if (customerID <= 0) {
-            return "Enter a valid customer ID.";
         }
 
         if (!Double.isFinite(balance)
@@ -95,6 +98,16 @@ public class BankingUIController {
 
         if (balance < 0 || overdraftLimit < 0) {
             return "Balance and overdraft cannot be negative.";
+        }
+
+        if (!accountType.equals("Savings")
+                && !accountType.equals("Investment")
+                && !accountType.equals("Cheque")) {
+            return "Invalid account type.";
+        }
+
+        if (!accountType.equals("Cheque") && overdraftLimit != 0) {
+            return "Overdraft is only applicable to Cheque accounts.";
         }
 
         Customer customer = bankController.searchCustomer(customerID);
@@ -107,7 +120,7 @@ public class BankingUIController {
                 bankController.generateAccountNumber(customerID, accountType);
 
         if (accountNumber == null || accountNumber.isBlank()) {
-            return "Invalid account type.";
+            return "Unable to generate account number.";
         }
 
         Account account;
@@ -165,7 +178,7 @@ public class BankingUIController {
             return "Enter a valid amount greater than zero.";
         }
 
-        Account account = bankController.searchAccount(accountNumber);
+        Account account = bankController.searchAccount(accountNumber.trim());
 
         if (account == null) {
             return "Account not found.";
@@ -173,7 +186,7 @@ public class BankingUIController {
 
         double previousBalance = account.getBalance();
 
-        bankController.depositMoney(accountNumber, amount);
+        bankController.depositMoney(accountNumber.trim(), amount);
 
         if (account.getBalance() > previousBalance) {
             return "Deposit successful.";
@@ -193,7 +206,7 @@ public class BankingUIController {
             return "Enter a valid amount greater than zero.";
         }
 
-        Account account = bankController.searchAccount(accountNumber);
+        Account account = bankController.searchAccount(accountNumber.trim());
 
         if (account == null) {
             return "Account not found.";
@@ -201,7 +214,7 @@ public class BankingUIController {
 
         double previousBalance = account.getBalance();
 
-        bankController.withdrawMoney(accountNumber, amount);
+        bankController.withdrawMoney(accountNumber.trim(), amount);
 
         if (account.getBalance() < previousBalance) {
             return "Withdrawal successful.";

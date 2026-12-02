@@ -1,3 +1,4 @@
+
 package View;
 
 import Controller.BankingUIController;
@@ -41,7 +42,7 @@ public class BankingDashboard {
     private TextField amountField;
     private TextArea transactionArea;
 
-    // Open new account fields
+    // OPEN NEW ACCOUNT FIELDS
     private ComboBox<String> newTypeBox;
     private TextField newBranchField;
     private TextField openingDepositField;
@@ -155,9 +156,13 @@ public class BankingDashboard {
 
         Button addCustomerButton = new Button("+ Add Customer");
         styleButton(addCustomerButton, "#1F8A70");
-        addCustomerButton.setOnAction(event -> showAddCustomerDialog());
+        addCustomerButton.setOnAction(
+                event -> showAddCustomerDialog()
+        );
 
-        HBox customerControls = new HBox(10, customerBox, addCustomerButton);
+        HBox customerControls = new HBox(
+                10, customerBox, addCustomerButton
+        );
         customerControls.setAlignment(Pos.CENTER_LEFT);
 
         VBox customerSelection = new VBox(
@@ -352,7 +357,7 @@ public class BankingDashboard {
         overdraftField.setStyle(controlStyle());
         overdraftField.setDisable(true);
 
-        // The overdraft limit only applies to Cheque accounts
+        // OVERDRAFT ONLY APPLIES TO CHEQUE ACCOUNTS
         newTypeBox.setOnAction(event -> {
             boolean cheque = "Cheque".equals(newTypeBox.getValue());
             overdraftField.setDisable(!cheque);
@@ -364,7 +369,9 @@ public class BankingDashboard {
 
         Button openButton = new Button("＋  Open Account");
         styleButton(openButton, "#1F8A70");
-        openButton.setOnAction(event -> performCreateAccount());
+        openButton.setOnAction(
+                event -> performCreateAccount()
+        );
 
         HBox openRowOne = new HBox(
                 12, newTypeBox, newBranchField
@@ -446,7 +453,7 @@ public class BankingDashboard {
 
         VBox.setVgrow(historyPanel, Priority.ALWAYS);
 
-        // Scroll pane so every panel stays reachable on smaller screens
+        // SCROLL PANE
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         scroll.setFitToHeight(true);
@@ -535,10 +542,12 @@ public class BankingDashboard {
         ButtonType saveButtonType = new ButtonType(
                 "Save Customer", ButtonBar.ButtonData.OK_DONE
         );
+
         dialog.getDialogPane().getButtonTypes().addAll(
                 saveButtonType, ButtonType.CANCEL
         );
 
+        // BASIC CUSTOMER DETAILS
         TextField firstNameField = new TextField();
         firstNameField.setPromptText("First name");
 
@@ -547,13 +556,71 @@ public class BankingDashboard {
 
         TextArea addressField = new TextArea();
         addressField.setPromptText("Residential address");
-        addressField.setPrefRowCount(3);
+        addressField.setPrefRowCount(2);
         addressField.setWrapText(true);
 
+        // EMPLOYMENT STATUS
+        ComboBox<String> employmentBox = new ComboBox<>(
+                FXCollections.observableArrayList(
+                        "Employed", "Unemployed"
+                )
+        );
+
+        employmentBox.setPromptText("Select employment status");
+        employmentBox.setMaxWidth(Double.MAX_VALUE);
+        employmentBox.setValue("Unemployed");
+
+        // EMPLOYMENT DETAILS
+        TextField employerNameField = new TextField();
+        employerNameField.setPromptText("Employer / Company name");
+
+        TextField companyAddressField = new TextField();
+        companyAddressField.setPromptText("Company address");
+
+        // FIELD STYLING
         firstNameField.setStyle(controlStyle());
         surnameField.setStyle(controlStyle());
         addressField.setStyle(controlStyle());
+        employmentBox.setStyle(controlStyle());
+        employerNameField.setStyle(controlStyle());
+        companyAddressField.setStyle(controlStyle());
 
+        Label employerLabel = smallLabel("EMPLOYER / COMPANY NAME");
+        Label companyAddressLabel = smallLabel("COMPANY ADDRESS");
+
+        // HIDE EMPLOYMENT FIELDS BY DEFAULT
+        employerNameField.setVisible(false);
+        employerNameField.setManaged(false);
+
+        companyAddressField.setVisible(false);
+        companyAddressField.setManaged(false);
+
+        employerLabel.setVisible(false);
+        employerLabel.setManaged(false);
+
+        companyAddressLabel.setVisible(false);
+        companyAddressLabel.setManaged(false);
+
+        // SHOW OR HIDE EMPLOYMENT FIELDS
+        employmentBox.setOnAction(event -> {
+
+            boolean employed =
+                    "Employed".equals(employmentBox.getValue());
+
+            employerNameField.setVisible(employed);
+            employerNameField.setManaged(employed);
+
+            companyAddressField.setVisible(employed);
+            companyAddressField.setManaged(employed);
+
+            employerLabel.setVisible(employed);
+            employerLabel.setManaged(employed);
+
+            companyAddressLabel.setVisible(employed);
+            companyAddressLabel.setManaged(employed);
+        });
+
+        // FORM LAYOUT
         GridPane form = new GridPane();
         form.setHgap(12);
         form.setVgap(12);
@@ -561,84 +628,178 @@ public class BankingDashboard {
 
         form.add(smallLabel("FIRST NAME"), 0, 0);
         form.add(firstNameField, 1, 0);
+
         form.add(smallLabel("SURNAME"), 0, 1);
         form.add(surnameField, 1, 1);
-        form.add(smallLabel("ADDRESS"), 0, 2);
+
+        form.add(smallLabel("RESIDENTIAL ADDRESS"), 0, 2);
         form.add(addressField, 1, 2);
 
-        dialog.getDialogPane().setContent(form);
-        dialog.getDialogPane().setMinWidth(430);
+        form.add(smallLabel("EMPLOYMENT STATUS"), 0, 3);
+        form.add(employmentBox, 1, 3);
 
+        form.add(employerLabel, 0, 4);
+        form.add(employerNameField, 1, 4);
+
+        form.add(companyAddressLabel, 0, 5);
+        form.add(companyAddressField, 1, 5);
+
+        GridPane.setHgrow(firstNameField, Priority.ALWAYS);
+        GridPane.setHgrow(surnameField, Priority.ALWAYS);
+        GridPane.setHgrow(addressField, Priority.ALWAYS);
+        GridPane.setHgrow(employmentBox, Priority.ALWAYS);
+        GridPane.setHgrow(employerNameField, Priority.ALWAYS);
+        GridPane.setHgrow(companyAddressField, Priority.ALWAYS);
+
+        dialog.getDialogPane().setContent(form);
+        dialog.getDialogPane().setMinWidth(480);
+
+        // VALIDATE BEFORE SAVING
         Button saveButton = (Button) dialog.getDialogPane()
                 .lookupButton(saveButtonType);
 
         saveButton.addEventFilter(
                 javafx.event.ActionEvent.ACTION, event -> {
+
                     String firstName = firstNameField.getText().trim();
                     String surname = surnameField.getText().trim();
                     String address = addressField.getText().trim();
 
+                    String employmentStatus = employmentBox.getValue();
+
+                    String employerName =
+                            employerNameField.getText().trim();
+
+                    String companyAddress =
+                            companyAddressField.getText().trim();
+
                     if (firstName.isEmpty()
                             || surname.isEmpty()
-                            || address.isEmpty()) {
+                            || address.isEmpty()
+                            || employmentStatus == null) {
+
                         event.consume();
+
                         showMessage(
                                 Alert.AlertType.WARNING,
                                 "Missing information",
-                                "Please complete the first name, surname and address."
+                                "Please complete all required customer details."
                         );
                         return;
                     }
 
                     if (!firstName.matches("[\\p{L}][\\p{L} .'-]*")
                             || !surname.matches("[\\p{L}][\\p{L} .'-]*")) {
+
                         event.consume();
+
                         showMessage(
                                 Alert.AlertType.WARNING,
                                 "Invalid name",
-                                "Names must contain letters and may include spaces, apostrophes or hyphens."
+                                "Names must contain valid letters."
                         );
+                        return;
+                    }
+
+                    if ("Employed".equals(employmentStatus)) {
+
+                        if (employerName.isEmpty()
+                                || companyAddress.isEmpty()) {
+
+                            event.consume();
+
+                            showMessage(
+                                    Alert.AlertType.WARNING,
+                                    "Employment details required",
+                                    "Please enter the employer name and company address."
+                            );
+                        }
                     }
                 }
         );
 
+        // SAVE CUSTOMER
         dialog.showAndWait().ifPresent(response -> {
+
             if (response == saveButtonType) {
+
                 String firstName = firstNameField.getText().trim();
                 String surname = surnameField.getText().trim();
                 String address = addressField.getText().trim();
 
+                boolean employed =
+                        "Employed".equals(employmentBox.getValue());
+
+                String employerName = employed
+                        ? employerNameField.getText().trim()
+                        : null;
+
+                String companyAddress = employed
+                        ? companyAddressField.getText().trim()
+                        : null;
+
                 try {
+
                     int newCustomerId = generateCustomerId();
 
                     Customer customer = new Customer(
                             newCustomerId,
                             firstName,
                             surname,
-                            address
+                            address,
+                            employed,
+                            employerName,
+                            companyAddress
                     );
 
-                    // The controller should persist the customer through CustomerDAO.
-                    controller.addCustomer(customer);
+                    String result = controller.addCustomer(customer);
+
+                    if (result == null
+                            || !result.toLowerCase().contains("successfully")) {
+
+                        setStatus(
+                                result == null
+                                        ? "Customer registration failed."
+                                        : result,
+                                "#DC2626"
+                        );
+
+                        showMessage(
+                                Alert.AlertType.ERROR,
+                                "Registration failed",
+                                result == null
+                                        ? "The customer could not be saved."
+                                        : result
+                        );
+
+                        return;
+                    }
 
                     refreshCustomerList(customer);
+
                     setStatus(
                             "Customer registered successfully. Customer ID: "
                                     + newCustomerId,
                             "#16A34A"
                     );
+
                     showMessage(
                             Alert.AlertType.INFORMATION,
                             "Customer registered",
-                            "The new customer has been added. Customer ID: "
-                                    + newCustomerId
+                            "Customer registered successfully.\n"
+                                    + "Customer ID: " + newCustomerId
+                                    + "\nEmployment status: "
+                                    + employmentStatusText(employed)
                     );
 
                 } catch (Exception ex) {
+
                     setStatus(
-                            "Customer registration failed: " + ex.getMessage(),
+                            "Customer registration failed: "
+                                    + ex.getMessage(),
                             "#DC2626"
                     );
+
                     showMessage(
                             Alert.AlertType.ERROR,
                             "Registration failed",
@@ -651,14 +812,22 @@ public class BankingDashboard {
         });
     }
 
-    // Generate the next ID from the customers currently stored in the system.
+    // EMPLOYMENT STATUS DISPLAY
+    private String employmentStatusText(boolean employed) {
+        return employed ? "Employed" : "Unemployed";
+    }
+
+    // GENERATE NEXT CUSTOMER ID
     private int generateCustomerId() {
+
         int highestId = 1000;
 
         for (Customer customer : controller.getCustomers()) {
+
             if (customer != null) {
                 highestId = Math.max(
-                        highestId, customer.getCustomerID()
+                        highestId,
+                        customer.getCustomerID()
                 );
             }
         }
@@ -666,24 +835,33 @@ public class BankingDashboard {
         return highestId + 1;
     }
 
-    // Refresh the customer dropdown and select the newly registered customer.
+    // REFRESH CUSTOMER LIST
     private void refreshCustomerList(Customer newCustomer) {
+
         List<Customer> customers = controller.getCustomers();
 
         customerBox.setItems(
                 FXCollections.observableArrayList(customers)
         );
+
         customerBox.getSelectionModel().select(newCustomer);
+
         loadAccounts();
     }
 
+    // DISPLAY ALERT MESSAGE
     private void showMessage(
-            Alert.AlertType type, String title, String message) {
+            Alert.AlertType type,
+            String title,
+            String message) {
 
         Alert alert = new Alert(type);
         alert.setTitle(title);
         alert.setHeaderText(null);
-        alert.setContentText(message == null ? "" : message);
+        alert.setContentText(
+                message == null ? "" : message
+        );
+
         alert.showAndWait();
     }
 
@@ -715,11 +893,14 @@ public class BankingDashboard {
         transactionArea.clear();
 
         if (accounts.isEmpty()) {
+
             setStatus(
                     "This customer has no accounts.",
                     "#64748B"
             );
+
         } else {
+
             setStatus("Select an account.", "#64748B");
         }
     }
@@ -773,10 +954,12 @@ public class BankingDashboard {
         Account account = accountBox.getValue();
 
         if (account == null) {
+
             setStatus(
                     "Please select an account.",
                     "#DC2626"
             );
+
             return;
         }
 
@@ -791,13 +974,15 @@ public class BankingDashboard {
             if (isDeposit) {
 
                 result = controller.deposit(
-                        account.getAccountNumber(), amount
+                        account.getAccountNumber(),
+                        amount
                 );
 
             } else {
 
                 result = controller.withdraw(
-                        account.getAccountNumber(), amount
+                        account.getAccountNumber(),
+                        amount
                 );
 
                 if (account instanceof SavingsAccount
@@ -836,14 +1021,24 @@ public class BankingDashboard {
         Customer customer = customerBox.getValue();
 
         if (customer == null) {
-            setStatus("Please select a customer first.", "#DC2626");
+
+            setStatus(
+                    "Please select a customer first.",
+                    "#DC2626"
+            );
+
             return;
         }
 
         String type = newTypeBox.getValue();
 
         if (type == null) {
-            setStatus("Please choose an account type.", "#DC2626");
+
+            setStatus(
+                    "Please choose an account type.",
+                    "#DC2626"
+            );
+
             return;
         }
 
@@ -876,7 +1071,6 @@ public class BankingDashboard {
 
             if (successful) {
 
-                // Reload this customer's accounts into the dropdown
                 loadAccounts();
 
                 newBranchField.clear();
@@ -884,8 +1078,10 @@ public class BankingDashboard {
                 overdraftField.clear();
             }
 
-            // Set after loadAccounts(), which resets the status line
-            setStatus(result, successful ? "#16A34A" : "#DC2626");
+            setStatus(
+                    result,
+                    successful ? "#16A34A" : "#DC2626"
+            );
 
         } catch (NumberFormatException e) {
 
@@ -898,6 +1094,7 @@ public class BankingDashboard {
 
     // STATUS MESSAGE HELPER
     private void setStatus(String message, String color) {
+
         statusLabel.setText(message);
         statusLabel.setTextFill(Color.web(color));
     }
@@ -912,12 +1109,16 @@ public class BankingDashboard {
         item.setFont(Font.font("Arial", FontWeight.BOLD, 12));
 
         if (active) {
+
             item.setTextFill(Color.web(GOLD));
+
             item.setStyle(
                     "-fx-background-color: #263750;" +
                     "-fx-background-radius: 7;"
             );
+
         } else {
+
             item.setTextFill(Color.web("#C2CCDA"));
         }
 
@@ -984,6 +1185,7 @@ public class BankingDashboard {
         button.setTextFill(Color.WHITE);
         button.setFont(Font.font("Arial", FontWeight.BOLD, 12));
         button.setPadding(new Insets(12, 18, 12, 18));
+
         button.setStyle(
                 "-fx-background-color: " + color + ";" +
                 "-fx-background-radius: 7;" +
