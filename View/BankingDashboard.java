@@ -1,4 +1,3 @@
-
 package View;
 
 import Controller.BankingUIController;
@@ -41,6 +40,13 @@ public class BankingDashboard {
 
     private TextField amountField;
     private TextArea transactionArea;
+
+    // Open new account fields
+    private ComboBox<String> newTypeBox;
+    private TextField newNumberField;
+    private TextField newBranchField;
+    private TextField openingDepositField;
+    private TextField overdraftField;
 
     public BankingDashboard() {
         controller = new BankingUIController();
@@ -304,6 +310,84 @@ public class BankingDashboard {
         transactionPanel.setPadding(new Insets(22));
         transactionPanel.setStyle(cardStyle());
 
+        // OPEN NEW ACCOUNT PANEL
+        Label openHeading = sectionHeading("Open a new account");
+
+        Label openSubtitle = mutedLabel(
+                "Open an account for the selected customer. "
+                + "Investment needs at least P500.00. "
+                + "Cheque is for employed customers only."
+        );
+
+        newTypeBox = new ComboBox<>(
+                FXCollections.observableArrayList(
+                        "Savings", "Investment", "Cheque"
+                )
+        );
+        newTypeBox.setPromptText("Account type");
+        newTypeBox.setPrefHeight(43);
+        newTypeBox.setPrefWidth(170);
+        newTypeBox.setStyle(controlStyle());
+
+        newNumberField = new TextField();
+        newNumberField.setPromptText("Account number");
+        newNumberField.setPrefHeight(43);
+        newNumberField.setStyle(controlStyle());
+
+        newBranchField = new TextField();
+        newBranchField.setPromptText("Branch");
+        newBranchField.setPrefHeight(43);
+        newBranchField.setStyle(controlStyle());
+
+        openingDepositField = new TextField();
+        openingDepositField.setPromptText("Opening deposit (P)");
+        openingDepositField.setPrefHeight(43);
+        openingDepositField.setStyle(controlStyle());
+
+        overdraftField = new TextField();
+        overdraftField.setPromptText("Overdraft limit (P)");
+        overdraftField.setPrefHeight(43);
+        overdraftField.setStyle(controlStyle());
+        overdraftField.setDisable(true);
+
+        // The overdraft limit only applies to Cheque accounts
+        newTypeBox.setOnAction(event -> {
+            boolean cheque = "Cheque".equals(newTypeBox.getValue());
+            overdraftField.setDisable(!cheque);
+
+            if (!cheque) {
+                overdraftField.clear();
+            }
+        });
+
+        Button openButton = new Button("＋  Open Account");
+        styleButton(openButton, "#1F8A70");
+        openButton.setOnAction(event -> performCreateAccount());
+
+        HBox openRowOne = new HBox(
+                12, newTypeBox, newNumberField, newBranchField
+        );
+        openRowOne.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(newNumberField, Priority.ALWAYS);
+        HBox.setHgrow(newBranchField, Priority.ALWAYS);
+
+        HBox openRowTwo = new HBox(
+                12, openingDepositField, overdraftField, openButton
+        );
+        openRowTwo.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(openingDepositField, Priority.ALWAYS);
+        HBox.setHgrow(overdraftField, Priority.ALWAYS);
+
+        VBox openPanel = new VBox(
+                14,
+                openHeading,
+                openSubtitle,
+                openRowOne,
+                openRowTwo
+        );
+        openPanel.setPadding(new Insets(22));
+        openPanel.setStyle(cardStyle());
+
         // TRANSACTION HISTORY
         Label historyHeading = sectionHeading(
                 "Recent transactions"
@@ -354,15 +438,25 @@ public class BankingDashboard {
                 selectionRow,
                 summaryGrid,
                 transactionPanel,
+                openPanel,
                 historyPanel,
                 statusBar
         );
 
         VBox.setVgrow(historyPanel, Priority.ALWAYS);
 
+        // Scroll pane so every panel stays reachable on smaller screens
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        scroll.setFitToHeight(true);
+        scroll.setStyle(
+                "-fx-background: " + BACKGROUND + ";" +
+                "-fx-background-color: " + BACKGROUND + ";"
+        );
+
         BorderPane root = new BorderPane();
         root.setLeft(sidebar);
-        root.setCenter(content);
+        root.setCenter(scroll);
 
         Scene scene = new Scene(root, 1180, 780);
 
@@ -568,6 +662,74 @@ public class BankingDashboard {
 
             setStatus(
                     "Please enter a valid numeric amount.",
+                    "#DC2626"
+            );
+        }
+    }
+
+    // OPEN A NEW ACCOUNT
+    private void performCreateAccount() {
+
+        Customer customer = customerBox.getValue();
+
+        if (customer == null) {
+            setStatus("Please select a customer first.", "#DC2626");
+            return;
+        }
+
+        String type = newTypeBox.getValue();
+
+        if (type == null) {
+            setStatus("Please choose an account type.", "#DC2626");
+            return;
+        }
+
+        try {
+
+            double openingDeposit = Double.parseDouble(
+                    openingDepositField.getText().trim()
+            );
+
+            double overdraftLimit = 0;
+
+            if ("Cheque".equals(type)
+                    && !overdraftField.getText().isBlank()) {
+
+                overdraftLimit = Double.parseDouble(
+                        overdraftField.getText().trim()
+                );
+            }
+
+            String result = controller.createAccount(
+                    customer.getCustomerID(),
+                    newNumberField.getText().trim(),
+                    type,
+                    openingDeposit,
+                    newBranchField.getText().trim(),
+                    overdraftLimit
+            );
+
+            boolean successful =
+                    result.toLowerCase().contains("successfully");
+
+            if (successful) {
+
+                // Reload this customer's accounts into the dropdown
+                loadAccounts();
+
+                newNumberField.clear();
+                newBranchField.clear();
+                openingDepositField.clear();
+                overdraftField.clear();
+            }
+
+            // Set after loadAccounts(), which resets the status line
+            setStatus(result, successful ? "#16A34A" : "#DC2626");
+
+        } catch (NumberFormatException e) {
+
+            setStatus(
+                    "Please enter valid numbers for the amounts.",
                     "#DC2626"
             );
         }

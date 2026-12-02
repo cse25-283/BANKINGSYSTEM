@@ -1,4 +1,3 @@
-
 package Controller;
 
 import model.Customer;
@@ -76,36 +75,30 @@ public class BankController {
         return new ArrayList<>(customers);
     }
 
-    // Create an account for an existing customer
-    public void createAccount(int customerID, Account account) {
+    // Create an account for an existing customer.
+    // Returns a message describing the result so the GUI can display it.
+    public String createAccount(int customerID, Account account) {
 
         Customer customer = searchCustomer(customerID);
 
         if (customer == null) {
-            System.out.println("Customer not found.");
-            return;
+            return "Customer not found.";
         }
 
         // Investment accounts require an initial deposit of at least P500.
         if (account instanceof InvestmentAccount
                 && account.getBalance() < 500.00) {
 
-            System.out.println(
-                    "Investment account rejected. "
-                    + "Minimum opening deposit is P500.00."
-            );
-            return;
+            return "Investment account rejected. "
+                    + "Minimum opening deposit is P500.00.";
         }
 
         // Cheque accounts are only available to working customers.
         if (account instanceof ChequeAccount) {
 
             if (!customer.isEmployed()) {
-                System.out.println(
-                        "Cheque account rejected. "
-                        + "Customer must be employed."
-                );
-                return;
+                return "Cheque account rejected. "
+                        + "Customer must be employed.";
             }
 
             if (customer.getEmployerName() == null
@@ -113,20 +106,17 @@ public class BankController {
                     || customer.getCompanyAddress() == null
                     || customer.getCompanyAddress().isBlank()) {
 
-                System.out.println(
-                        "Cheque account rejected. "
-                        + "Employer name and company address are required."
-                );
-                return;
+                return "Cheque account rejected. "
+                        + "Employer name and company address are required.";
             }
         }
 
         if (accountDAO.addAccount(account, customerID)) {
             customer.addAccount(account);
-            System.out.println("Account created successfully.");
-        } else {
-            System.out.println("Account creation failed.");
+            return "Account created successfully.";
         }
+
+        return "Account creation failed. Check for duplicate account number.";
     }
 
     // Search for an account using its account number

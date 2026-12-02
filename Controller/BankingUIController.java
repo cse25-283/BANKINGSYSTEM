@@ -1,9 +1,11 @@
-
 package Controller;
 
 import model.Account;
 import model.Customer;
 import model.Transaction;
+import model.SavingsAccount;
+import model.InvestmentAccount;
+import model.ChequeAccount;
 
 import java.util.List;
 
@@ -34,7 +36,59 @@ public class BankingUIController {
         return bankController.getTransactionHistory(accountNumber);
     }
 
+    // CREATE NEW ACCOUNT
+    public String createAccount(
+            int customerID,
+            String accountNumber,
+            String accountType,
+            double balance,
+            String branch,
+            double overdraftLimit) {
+
+        if (accountNumber == null || accountNumber.isBlank()
+                || branch == null || branch.isBlank()) {
+            return "Account number and branch are required.";
+        }
+
+        if (balance < 0 || overdraftLimit < 0) {
+            return "Balance and overdraft cannot be negative.";
+        }
+
+        Customer customer = bankController.searchCustomer(customerID);
+
+        if (customer == null) {
+            return "Customer not found.";
+        }
+
+        Account account;
+
+        switch (accountType) {
+
+            case "Savings":
+                account = new SavingsAccount(
+                        accountNumber, balance, branch);
+                break;
+
+            case "Investment":
+                account = new InvestmentAccount(
+                        accountNumber, balance, branch);
+                break;
+
+            case "Cheque":
+                account = new ChequeAccount(
+                        accountNumber, balance, branch, overdraftLimit);
+                break;
+
+            default:
+                return "Invalid account type.";
+        }
+
+        return bankController.createAccount(customerID, account);
+    }
+
+    // DEPOSIT
     public String deposit(String accountNumber, double amount) {
+
         if (amount <= 0) {
             return "Enter a valid amount greater than zero.";
         }
@@ -56,7 +110,9 @@ public class BankingUIController {
         return "Deposit failed.";
     }
 
+    // WITHDRAW
     public String withdraw(String accountNumber, double amount) {
+
         if (amount <= 0) {
             return "Enter a valid amount greater than zero.";
         }
@@ -78,6 +134,7 @@ public class BankingUIController {
         return "Withdrawal failed. Check the account balance and withdrawal rules.";
     }
 
+    // APPLY INTEREST
     public void applyMonthlyInterest() {
         bankController.applyMonthlyInterest();
     }

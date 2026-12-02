@@ -6,9 +6,7 @@ import model.ChequeAccount;
 import model.Transaction;
 
 public class Main {
-
     public static void main(String[] args) {
-
         DatabaseConnection.getConnection();
 
         BankController bank = new BankController();
@@ -27,7 +25,6 @@ public class Main {
         System.out.printf("Savings: P%.2f%n", savings.getBalance());
         System.out.printf("Investment: P%.2f%n", investment.getBalance());
         System.out.printf("Cheque: P%.2f%n", cheque.getBalance());
-
         System.out.printf("Overdraft Limit: P%.2f%n",
                 ((ChequeAccount) cheque).getOverdraftLimit());
 
